@@ -3,7 +3,11 @@ name: coding-agent
 description: Run Codex CLI, Claude Code, OpenCode, or Pi Coding Agent via background process for programmatic control.
 metadata:
   {
-    "openclaw": { "emoji": "🧩", "requires": { "anyBins": ["claude", "codex", "opencode", "pi"] } },
+    "openclaw":
+      {
+        "emoji": "🧩",
+        "requires": { "anyBins": ["claude", "codex", "opencode", "pi", "oz", "cursor-agent"] },
+      },
   }
 ---
 
@@ -189,6 +193,166 @@ bash pty:true command:"pi --provider openai --model gpt-4o-mini -p 'Your task'"
 ```
 
 **Note:** Pi now has Anthropic prompt caching enabled (PR #584, merged Jan 2026)!
+
+---
+
+## Warp / Oz CLI
+
+**Install:** `npm install -g warp-ai` or via your package manager
+
+Oz is Warp's agent orchestrator for local/cloud execution. Lighter-weight than Codex, focuses on agent-driven task execution.
+
+### Basic Usage
+
+```bash
+# One-shot execution (no PTY needed unless agent output requires it)
+bash command:"oz agent run --prompt 'Your task here'"
+
+# With specific model
+bash command:"oz agent run --prompt 'Your task' --model gpt-4o"
+
+# Cloud execution
+bash command:"oz agent run-cloud --prompt 'Your task'"
+```
+
+### Flags Reference
+
+| Flag                   | Description                                           |
+| ---------------------- | ----------------------------------------------------- |
+| `--prompt "text"`      | Task description for the agent                        |
+| `--model <name>`       | Model to use (auto-select if omitted)                 |
+| `--mcp-server <url>`   | MCP server URL for context/tools integration          |
+| `--share`              | Generate shareable link for async collaboration       |
+| `--environment <json>` | Pass environment variables as JSON                    |
+| `--output-format json` | Return structured JSON instead of plain text          |
+| `--timeout <seconds>`  | Maximum execution time                                |
+| `run`                  | Local execution (uses available compute)              |
+| `run-cloud`            | Cloud execution (Warp-hosted, better for heavy tasks) |
+
+### Background Usage
+
+```bash
+# Start background agent with tracking
+bash background:true command:"oz agent run --prompt 'Build a CLI tool for managing Docker containers' --output-format json"
+
+# Monitor output
+process action:log sessionId:XXX
+
+# Kill if needed
+process action:kill sessionId:XXX
+```
+
+### MCP Server Integration
+
+```bash
+# Connect to MCP server for GitHub context
+bash command:"oz agent run --prompt 'Review recent commits' --mcp-server https://mcp.example.com/github"
+
+# Custom environment (pass as JSON)
+bash command:"oz agent run --prompt 'Deploy to staging' --environment '{\"DEPLOY_TARGET\":\"staging\",\"AUTO_APPROVE\":\"true\"}'"
+```
+
+**PTY Required?** No — Oz is designed for headless execution. Output streams cleanly without PTY.
+
+---
+
+## Cursor Agent CLI
+
+**Note:** `cursor-ask` is a wrapper around cursor-agent for quick one-off questions. This section covers the full `cursor-agent` CLI for advanced usage and integration.
+
+### Model Selection
+
+```bash
+# Auto-detect best model for task
+bash command:"cursor-agent --model auto 'Your task'"
+
+# Specific models
+bash command:"cursor-agent --model composer-1.5 'Your task'"    # Multi-file composer
+bash command:"cursor-agent --model gpt-5.3-codex 'Your task'"   # Code generation
+bash command:"cursor-agent --model opus-4.6 'Your task'"        # Deep reasoning
+bash command:"cursor-agent --model sonnet-4.5 'Your task'"      # Balanced/fast
+```
+
+### Execution Modes
+
+| Mode              | Flag      | Description                                  |
+| ----------------- | --------- | -------------------------------------------- |
+| Interactive (Q&A) | `--ask`   | Ask agent questions, get responses (default) |
+| Headless          | `--print` | Non-interactive, streams output directly     |
+| Read-Only Plan    | `--plan`  | Generate plan without executing changes      |
+
+### Usage Examples
+
+```bash
+# Interactive mode (Q&A)
+bash pty:true workdir:~/project command:"cursor-agent --ask 'Why is the auth failing?'"
+
+# Headless/print mode (background-friendly)
+bash background:true command:"cursor-agent --print --model composer-1.5 'Refactor the database layer'"
+
+# Plan-only (review before executing)
+bash command:"cursor-agent --plan 'Add GraphQL support'"
+
+# JSON output mode (for parsing/automation)
+bash command:"cursor-agent --print --output-format json --prompt 'List all public functions'"
+```
+
+### Background Execution (OpenClaw Pattern)
+
+For long-running tasks, use `--print` mode without PTY:
+
+```bash
+# Start background agent
+bash background:true command:"cursor-agent --print --model composer-1.5 'Build authentication module with OAuth2'"
+
+# Check progress
+process action:log sessionId:XXX
+
+# Fetch last 50 lines
+process action:log sessionId:XXX limit:50
+
+# Kill if needed
+process action:kill sessionId:XXX
+```
+
+### JSON Output Mode
+
+For structured results suitable for automation:
+
+```bash
+# Get JSON output
+bash command:"cursor-agent --print --output-format json --prompt 'List all database tables and their schemas'"
+
+# Parse in a pipeline
+bash command:"cursor-agent --print --output-format json --prompt 'Find security vulnerabilities' | jq '.findings[] | {severity, description}'"
+```
+
+### MCP Integration for GitHub Context
+
+Connect Cursor Agent to GitHub MCP server for repo context:
+
+```bash
+# Requires MCP server running (e.g., claude-mcp-github or similar)
+bash command:"cursor-agent --mcp-server github --prompt 'Review recent PRs and summarize blockers'"
+
+# With custom MCP endpoint
+bash command:"cursor-agent --mcp-server https://mcp.github.local:8080 --prompt 'Analyze repo structure'"
+```
+
+### Advanced: Multi-File Composer with Background
+
+```bash
+# Long refactoring task, background execution
+bash background:true command:"cursor-agent --print --model composer-1.5 'Refactor all React components to use hooks. Update all files in src/components/'"
+
+# Monitor and capture on completion
+process action:log sessionId:XXX limit:100
+
+# Extract changes summary
+bash command:"tail -n 50 <(process action:log sessionId:XXX) | grep -E '^(File|Updated|Created)'"
+```
+
+**PTY Required?** Only if you need interactive prompts with `--ask`. For batch tasks, use `--print` without PTY.
 
 ---
 

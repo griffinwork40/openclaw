@@ -1,0 +1,18 @@
+{
+  "name": "@openclaw/warp-oz",
+  "version": "2026.2.14",
+  "private": true,
+  "description": "Warp Oz cloud agent tools and model provider for OpenClaw",
+  "type": "module",
+  "dependencies": {
+    "oz-agent-sdk": "1.0.0-alpha.8"
+  },
+  "devDependencies": {
+    "openclaw": "workspace:*"
+  },
+  "openclaw": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}

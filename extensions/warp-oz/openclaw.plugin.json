@@ -1,0 +1,28 @@
+{
+  "id": "warp-oz",
+  "name": "Warp Oz",
+  "description": "Warp cloud agent tools and model provider (oz-agent-sdk + CLI wrapper).",
+  "providers": ["warp-oz"],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "apiKey": {
+        "type": "string",
+        "description": "WARP_API_KEY override (falls back to env var)."
+      },
+      "defaultModel": {
+        "type": "string",
+        "description": "Default model ID for warp_ask (e.g. claude-4-5-sonnet)."
+      },
+      "defaultEnvironmentId": {
+        "type": "string",
+        "description": "Default cloud environment ID for warp_agent_run."
+      },
+      "proxyPort": {
+        "type": "number",
+        "description": "Port for the local OpenAI-compatible proxy (0 = auto-assign)."
+      }
+    }
+  }
+}
